@@ -25,6 +25,10 @@ RUN mkdir -p /etc/letsencrypt/live && \
 # setar arquivo de configuração do Nginx
 COPY nginx.conf /etc/nginx/nginx.conf
 
+# Renovação automática do certificado (roda antes do nginx iniciar)
+COPY 40-certbot-renew.sh /docker-entrypoint.d/40-certbot-renew.sh
+RUN chmod +x /docker-entrypoint.d/40-certbot-renew.sh
+
 # Expor portas necessárias
 EXPOSE 80 443
 
