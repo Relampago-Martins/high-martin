@@ -36,7 +36,7 @@ página que documenta cada uma em `https://pharus.sytes.net/utilidades/`.
 - Todo dia às 3h (Brasília): `backup-banco`, com `pg_dumpall` no volume
   `utilidades-backups`, guardando as 14 cópias mais recentes.
 - A cada deploy e a cada 12h: `renovar-certificado` (certbot do
-  pharus.sytes.net; reinicia o nginx quando renova).
+  pharus.sytes.net e api.pharus.site; reinicia o nginx quando renova).
 
 `POSTGRES_USER`, `POSTGRES_PASSWORD` e `DEV_DB_PASSWORD` precisam estar no
 dashboard do Balena para o serviço `utilidades`. Para copiar dos outros
