@@ -1,0 +1,52 @@
+name: Deploy no Balena
+
+# Dispara em:
+#  - push na main do high-martin
+#  - workflow_dispatch: manual ou chamado pelo repositório moedas quando
+#    há push na main ou na developer de lá
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      motivo:
+        description: "Por que o deploy foi disparado"
+        required: false
+        default: "manual"
+
+# Nunca dois deploys ao mesmo tempo; o próximo espera o anterior terminar.
+concurrency:
+  group: balena-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Atualizar moedas (main) e moedas-dev (developer) para o último commit
+        run: |
+          git submodule update --init --remote moedas moedas-dev
+          # O moedas é um monorepo; aqui só interessa a API, sem o front-end.
+          git -C moedas sparse-checkout set api
+          git -C moedas-dev sparse-checkout set api
+          echo "moedas (main):          $(git -C moedas log --oneline -1)"
+          echo "moedas-dev (developer): $(git -C moedas-dev log --oneline -1)"
+
+      # Todas as variáveis (Django, banco, senha do dev) ficam no dashboard do
+      # Balena. O GitHub só precisa do BALENA_TOKEN.
+      - uses: balena-io/deploy-to-balena-action@v2.3.6
+        id: build
+        with:
+          balena_token: ${{ secrets.BALENA_TOKEN }}
+          fleet: gh_relampago_martins/high-martin
+          default_branch: main
+          # O commit do high-martin pode ser o mesmo e os submódulos não,
+          # então nunca reaproveitar uma release antiga.
+          cache: false
+
+      - name: Release criada
+        run: echo "Release ${{ steps.build.outputs.version }} (id ${{ steps.build.outputs.release_id }})"
