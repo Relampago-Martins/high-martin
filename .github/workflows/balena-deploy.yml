@@ -36,16 +36,8 @@ jobs:
           echo "moedas (main):          $(git -C moedas log --oneline -1)"
           echo "moedas-dev (developer): $(git -C moedas-dev log --oneline -1)"
 
-      # As variáveis do Django (SECRET_KEY, Google...) ficam todas no dashboard
-      # do Balena, para o api e o api-dev. Aqui só vai a senha do banco de dev.
-      - name: Senha do banco de dev
-        env:
-          DEV_DB_PASSWORD: ${{ secrets.DEV_DB_PASSWORD }}
-        run: |
-          test -n "$DEV_DB_PASSWORD" || { echo "Falta o segredo DEV_DB_PASSWORD"; exit 1; }
-          # O balena CLI preenche ${DEV_DB_PASSWORD} do docker-compose.yml com o ambiente.
-          echo "DEV_DB_PASSWORD=$DEV_DB_PASSWORD" >> "$GITHUB_ENV"
-
+      # Todas as variáveis (Django, banco, senha do dev) ficam no dashboard do
+      # Balena. O GitHub só precisa do BALENA_TOKEN.
       - uses: balena-io/deploy-to-balena-action@v2.3.6
         id: build
         with:

@@ -46,14 +46,13 @@ services:
     restart: always
     # As variáveis DB_* e DEBUG do dashboard valem para todos os serviços e
     # sobrescrevem o compose, por isso aqui elas usam o prefixo DEV_ e só
-    # viram DB_* dentro do comando.
+    # viram DB_* dentro do comando. DEV_DB_PASSWORD vem do dashboard do Balena.
     environment:
       - DEV_DB_ENGINE=django.db.backends.postgresql
       - DEV_DB_HOST=db
       - DEV_DB_PORT=5432
       - DEV_DB_NAME=moedas_dev
       - DEV_DB_USER=moedas_dev
-      - DEV_DB_PASSWORD=${DEV_DB_PASSWORD}
     command:
       - /bin/sh
       - -c
@@ -108,8 +107,7 @@ services:
       - PGHOST=db
       - PGDATABASE=postgres
       - DEV_DB_USER=moedas_dev
-      - DEV_DB_PASSWORD=${DEV_DB_PASSWORD}
-    # POSTGRES_USER e POSTGRES_PASSWORD vêm das variáveis do dashboard.
+    # POSTGRES_USER, POSTGRES_PASSWORD e DEV_DB_PASSWORD vêm do dashboard do Balena.
     command:
       - /bin/sh
       - -c
