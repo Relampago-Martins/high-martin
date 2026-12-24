@@ -4,10 +4,9 @@ FROM arm64v8/nginx:stable
 # Remove default sites
 RUN rm -rf /usr/share/nginx/html/*
 
-# Os certificados (volume nginx-ssl) e a pasta do desafio do Let's Encrypt
-# (volume certbot-www) são compartilhados com o container utilidades, que
-# roda o certbot pelo cron e reinicia este container quando renova.
-RUN mkdir -p /etc/letsencrypt/live /var/www/certbot
+# O certificado antigo (volume nginx-ssl) só serve para a 443 na rede de
+# casa. O HTTPS público fica com a Cloudflare, pelo serviço cloudflared.
+RUN mkdir -p /etc/letsencrypt/live
 
 # setar arquivo de configuração do Nginx
 COPY nginx.conf /etc/nginx/nginx.conf

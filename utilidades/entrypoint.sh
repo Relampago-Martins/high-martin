@@ -35,7 +35,6 @@ httpd -p 8080 -h /www -c /etc/httpd.conf
 # Uma rotina com erro não impede as próximas.
 (
     rodar preparar-banco-dev || true
-    rodar renovar-certificado || true
 ) &
 
 exec crond -f -l 8 -c /etc/crontabs
