@@ -146,10 +146,6 @@ services:
       # - NOIP_IP_METHOD=${NOIP_IP_METHOD}
       - TZ=America/Sao_Paulo
 
-networks:
-  default:
-    external:
-      name: network-nginx
 
 volumes:
   nginx-data:
