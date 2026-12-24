@@ -28,7 +28,7 @@ services:
       - DEBUG=${DEBUG}
     command: /bin/sh -c "/var/app/run.sh"
 
-  # Backend da branch developer do moedas. Usa o mesmo Postgres da main,
+  # Backend da branch homolog do moedas (homologação). Usa o mesmo Postgres da main,
   # mas com usuário e banco próprios (moedas_dev), sem acesso ao banco da main.
   # O banco moedas_dev é mantido entre reinícios e deploys. Ele só é zerado
   # pela rotina zerar-banco-dev do utilidades, todo dia às 3h; na subida
