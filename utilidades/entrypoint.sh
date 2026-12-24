@@ -9,6 +9,12 @@ set -eu
 
 mkdir -p /www/status /var/log/utilidades /backups
 
+# No Balena as variáveis do dashboard podem valer só para alguns serviços.
+for var in POSTGRES_USER POSTGRES_PASSWORD DEV_DB_PASSWORD; do
+    eval "valor=\${$var:-}"
+    [ -n "$valor" ] || echo "AVISO: $var não chegou neste container. Defina-a no dashboard do Balena para o serviço utilidades (scripts/variaveis-utilidades.sh)."
+done
+
 umask 077
 export -p > /etc/utilidades.env
 umask 022
@@ -26,9 +32,11 @@ chmod 600 /etc/httpd.conf
 httpd -p 8080 -h /www -c /etc/httpd.conf
 
 # Rotinas que rodam a cada deploy (o container é recriado a cada release).
+# Uma rotina com erro não impede as próximas.
 (
-    rodar preparar-banco-dev
-    rodar backup-banco
+    rodar preparar-banco-dev || true
+    rodar backup-banco || true
+    rodar renovar-certificado || true
 ) &
 
 exec crond -f -l 8 -c /etc/crontabs

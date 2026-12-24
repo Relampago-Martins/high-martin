@@ -7,10 +7,12 @@
 set -eu
 
 export PGHOST="${PGHOST:-db}" PGDATABASE=postgres
+falta="defina-a no dashboard do Balena para o serviço utilidades (scripts/variaveis-utilidades.sh)"
+: "${POSTGRES_USER:?não chegou neste container, $falta}" "${POSTGRES_PASSWORD:?não chegou neste container, $falta}"
 export PGUSER="$POSTGRES_USER" PGPASSWORD="$POSTGRES_PASSWORD"
 devuser="${DEV_DB_USER:-moedas_dev}"
 
-: "${DEV_DB_PASSWORD:?DEV_DB_PASSWORD não definida no dashboard do Balena}"
+: "${DEV_DB_PASSWORD:?não chegou neste container, $falta}"
 
 tentativas=0
 until pg_isready -q; do

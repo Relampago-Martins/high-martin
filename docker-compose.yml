@@ -91,9 +91,11 @@ services:
         exec /var/app/run.sh
 
   # Rotinas de manutenção (cron) e página de documentação em /utilidades/.
-  # A cada deploy: cria/ajusta o usuário moedas_dev e faz backup do Postgres.
-  # Todo dia às 3h: backup do Postgres. Só lê o banco de produção.
-  # POSTGRES_USER, POSTGRES_PASSWORD e DEV_DB_PASSWORD vêm do dashboard do Balena.
+  # A cada deploy: cria/ajusta o usuário moedas_dev, faz backup do Postgres e
+  # tenta renovar o certificado. Todo dia às 3h: backup. A cada 12h: certbot.
+  # Só lê o banco de produção.
+  # POSTGRES_USER, POSTGRES_PASSWORD e DEV_DB_PASSWORD precisam estar no
+  # dashboard do Balena para o serviço utilidades (scripts/variaveis-utilidades.sh).
   utilidades:
     build: ./utilidades
     container_name: container-utilidades
@@ -102,12 +104,18 @@ services:
     depends_on:
       - db
     restart: always
+    labels:
+      # Dá acesso à API do supervisor do Balena, usada para reiniciar o nginx
+      # quando o certificado é renovado.
+      io.balena.features.supervisor-api: '1'
     environment:
       - PGHOST=db
       - DEV_DB_USER=moedas_dev
       - TZ=America/Sao_Paulo
     volumes:
       - 'utilidades-backups:/backups'
+      - 'nginx-ssl:/etc/letsencrypt'
+      - 'certbot-www:/var/www/certbot'
 
   db:
     image: arm64v8/postgres:16.2-alpine3.18
