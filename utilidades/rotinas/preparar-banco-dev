@@ -1,0 +1,27 @@
+#!/bin/sh
+# Garante que o usuário moedas_dev existe no Postgres, sem superusuário. Ele
+# só pode criar o próprio banco (moedas_dev) e não tem permissão nas tabelas
+# da main. Não mexe em nenhum dado do banco de produção.
+# O banco moedas_dev em si é apagado e recriado vazio pelo api-dev, logo antes
+# das migrações, a cada início daquele container.
+set -eu
+
+export PGHOST="${PGHOST:-db}" PGDATABASE=postgres
+export PGUSER="$POSTGRES_USER" PGPASSWORD="$POSTGRES_PASSWORD"
+devuser="${DEV_DB_USER:-moedas_dev}"
+
+: "${DEV_DB_PASSWORD:?DEV_DB_PASSWORD não definida no dashboard do Balena}"
+
+tentativas=0
+until pg_isready -q; do
+    tentativas=$((tentativas + 1))
+    [ "$tentativas" -lt 90 ] || { echo "Postgres indisponível"; exit 1; }
+    sleep 2
+done
+
+psql -v ON_ERROR_STOP=1 -v devuser="$devuser" -v devpw="$DEV_DB_PASSWORD" <<'SQL'
+SELECT format('CREATE ROLE %I LOGIN', :'devuser')
+  WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'devuser') \gexec
+SELECT format('ALTER ROLE %I LOGIN CREATEDB NOSUPERUSER NOCREATEROLE PASSWORD %L', :'devuser', :'devpw') \gexec
+SQL
+echo "Usuário $devuser configurado"

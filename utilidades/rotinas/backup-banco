@@ -1,0 +1,37 @@
+#!/bin/sh
+# Cópia de segurança de todo o Postgres (bancos e usuários) com pg_dumpall.
+# Só lê o banco: não altera nada na produção.
+# Os arquivos ficam no volume utilidades-backups (/backups), comprimidos.
+# Mantém as BACKUP_MANTER cópias mais recentes (padrão 14) e apaga as mais
+# antigas, só dentro de /backups.
+set -eu
+set -o pipefail
+umask 077
+
+export PGHOST="${PGHOST:-db}"
+export PGUSER="$POSTGRES_USER" PGPASSWORD="$POSTGRES_PASSWORD"
+manter="${BACKUP_MANTER:-14}"
+destino=/backups
+
+tentativas=0
+until pg_isready -q; do
+    tentativas=$((tentativas + 1))
+    [ "$tentativas" -lt 90 ] || { echo "Postgres indisponível"; exit 1; }
+    sleep 2
+done
+
+arquivo="$destino/postgres-$(date +%Y-%m-%d_%H%M%S).sql.gz"
+pg_dumpall --clean --if-exists | gzip -6 > "$arquivo.parcial"
+gzip -t "$arquivo.parcial"
+mv "$arquivo.parcial" "$arquivo"
+echo "Backup salvo: $(basename "$arquivo") ($(du -h "$arquivo" | cut -f1))"
+
+# Remove só cópias antigas e completas, nunca a que acabou de ser feita.
+ls -1t "$destino"/postgres-*.sql.gz | tail -n +"$((manter + 1))" | while read -r antigo; do
+    rm -f -- "$antigo"
+    echo "Cópia antiga removida: $(basename "$antigo")"
+done
+rm -f "$destino"/*.parcial
+
+echo "Cópias guardadas: $(ls -1 "$destino"/postgres-*.sql.gz | wc -l) de no máximo $manter"
+ls -1t "$destino"/postgres-*.sql.gz | head -n 3 | xargs -n1 basename

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utilidades · high-martin</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --fundo: #f6f7f9; --cartao: #ffffff; --texto: #1d2330; --suave: #5d6678;
+    --borda: #e2e5ea; --destaque: #2f6fdd; --ok: #1f8a4c; --erro: #c63c3c; --rodando: #b7791f;
+    --codigo: #eef1f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #12151b; --cartao: #1a1f27; --texto: #e6e9ef; --suave: #9aa3b2;
+      --borda: #2a313c; --destaque: #6ea0ff; --ok: #4cc27f; --erro: #ff7a7a; --rodando: #e6b34d;
+      --codigo: #232a35;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fundo); color: var(--texto);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  h2 { font-size: 1.2rem; margin: 40px 0 12px; }
+  h3 { font-size: 1.05rem; margin: 0; }
+  p { margin: 8px 0; }
+  .subtitulo { color: var(--suave); margin: 0; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; }
+  code { background: var(--codigo); padding: 1px 5px; border-radius: 4px; }
+  pre {
+    background: var(--codigo); padding: 12px 14px; border-radius: 8px;
+    overflow-x: auto; white-space: pre-wrap; word-break: break-word; margin: 10px 0 0;
+  }
+  pre code { background: none; padding: 0; }
+  .cartao {
+    background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px;
+    padding: 18px 20px; margin: 12px 0;
+  }
+  .topo-rotina { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .quando { color: var(--suave); font-size: .92rem; margin-top: 2px; }
+  .selo {
+    font-size: .8rem; font-weight: 600; padding: 2px 10px; border-radius: 999px;
+    border: 1px solid currentColor; white-space: nowrap;
+  }
+  .selo.ok { color: var(--ok); } .selo.erro { color: var(--erro); }
+  .selo.rodando { color: var(--rodando); } .selo.nunca { color: var(--suave); }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--destaque); font-size: .92rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+  th { color: var(--suave); font-weight: 600; }
+  a { color: var(--destaque); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Container de utilidades</h1>
+  <p class="subtitulo">high-martin · Raspberry Pi 4 · serviço <code>utilidades</code></p>
+
+  <p>Este container junta as rotinas de manutenção que rodam ao lado do Pharus:
+  ele prepara o banco de desenvolvimento a cada deploy e faz cópias de
+  segurança do Postgres de produção. Ele roda um <code>crond</code> para as
+  rotinas agendadas e serve esta página pelo nginx em
+  <code>/utilidades/</code>.</p>
+
+  <h2>Rotinas</h2>
+  <div id="rotinas"></div>
+
+  <h2>O que fica em outros containers</h2>
+  <table>
+    <tr><th>Tarefa</th><th>Onde</th><th>Por quê</th></tr>
+    <tr>
+      <td>Renovação do certificado HTTPS</td>
+      <td><code>nginx</code>, a cada 12 horas</td>
+      <td>A renovação precisa recarregar o nginx, o que só dá para fazer de dentro dele.</td>
+    </tr>
+    <tr>
+      <td>Apagar e recriar o banco <code>moedas_dev</code> vazio</td>
+      <td><code>api-dev</code>, a cada início</td>
+      <td>Precisa acontecer logo antes das migrações da developer, no mesmo container.</td>
+    </tr>
+  </table>
+
+  <h2>Cópias de segurança</h2>
+  <div class="cartao">
+    <p>Ficam no volume <code>utilidades-backups</code>, em <code>/backups</code>
+    dentro do container, como <code>postgres-AAAA-MM-DD_HHMMSS.sql.gz</code>.
+    São mantidas as 14 mais recentes (variável <code>BACKUP_MANTER</code>).
+    As cópias não são publicadas nesta página, porque têm todos os dados do banco.</p>
+    <p>Elas estão no mesmo cartão SD do banco: protegem contra uma migração
+    errada ou um dado apagado por engano, mas não contra a perda do cartão.
+    Para ver as cópias:</p>
+    <pre><code>balena ssh &lt;uuid-do-dispositivo&gt; utilidades
+ls -lh /backups</code></pre>
+    <p>Para restaurar (sobrescreve os bancos que estão no arquivo, inclusive a
+    produção, então confira o arquivo antes):</p>
+    <pre><code>gunzip -c /backups/postgres-AAAA-MM-DD_HHMMSS.sql.gz \
+  | PGPASSWORD="$POSTGRES_PASSWORD" psql -h db -U "$POSTGRES_USER" -d postgres</code></pre>
+  </div>
+
+  <h2>Rodar uma rotina na mão</h2>
+  <div class="cartao">
+    <pre><code>balena ssh &lt;uuid-do-dispositivo&gt; utilidades
+rodar backup-banco
+tail -n 50 /var/log/utilidades/backup-banco.log</code></pre>
+  </div>
+
+  <h2>Adicionar uma rotina</h2>
+  <div class="cartao">
+    <ol>
+      <li>Crie o script em <code>utilidades/rotinas/&lt;nome&gt;</code> no repositório high-martin.
+        Ele recebe todas as variáveis do dashboard do Balena.</li>
+      <li>Para agendar, adicione uma linha em <code>utilidades/crontab</code>
+        chamando <code>/usr/local/bin/rodar &lt;nome&gt;</code>. Para rodar a cada
+        deploy, chame <code>rodar &lt;nome&gt;</code> no <code>entrypoint.sh</code>.</li>
+      <li>Descreva a rotina na lista <code>ROTINAS</code> desta página
+        (<code>utilidades/www/index.html</code>).</li>
+    </ol>
+  </div>
+
+  <h2>Configuração</h2>
+  <table>
+    <tr><th>Variável (dashboard do Balena)</th><th>Uso</th></tr>
+    <tr><td><code>POSTGRES_USER</code>, <code>POSTGRES_PASSWORD</code></td><td>Acesso ao Postgres para o backup e para criar o usuário de dev.</td></tr>
+    <tr><td><code>DEV_DB_PASSWORD</code></td><td>Senha do usuário <code>moedas_dev</code>.</td></tr>
+    <tr><td><code>BACKUP_MANTER</code></td><td>Quantas cópias guardar (padrão 14).</td></tr>
+    <tr><td><code>UTILIDADES_USUARIO</code>, <code>UTILIDADES_SENHA</code></td><td>Opcional: pede usuário e senha para abrir esta página.</td></tr>
+  </table>
+</main>
+
+<script>
+  // Descrição das rotinas. A situação de cada uma vem de status/<id>.json,
+  // gravado pelo script "rodar" ao fim de cada execução.
+  const ROTINAS = [
+    {
+      id: "preparar-banco-dev",
+      nome: "Preparar o banco de dev",
+      quando: "A cada deploy",
+      descricao: "Garante que o usuário moedas_dev existe no Postgres, sem superusuário. Ele só pode criar o próprio banco e não enxerga as tabelas da produção. Não altera nenhum dado da produção."
+    },
+    {
+      id: "backup-banco",
+      nome: "Backup do Postgres",
+      quando: "A cada deploy e todo dia às 3h (horário de Brasília)",
+      descricao: "Salva uma cópia de todos os bancos e usuários com pg_dumpall, comprimida, no volume utilidades-backups. Só lê o banco. Apaga apenas as cópias mais antigas que passam do limite."
+    }
+  ];
+
+  const SELOS = { ok: "OK", erro: "Erro", rodando: "Rodando", nunca: "Ainda não rodou" };
+
+  function formatarData(iso) {
+    if (!iso) return "";
+    const data = new Date(iso);
+    return isNaN(data) ? iso : data.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  }
+
+  function el(tag, attrs = {}, texto) {
+    const e = document.createElement(tag);
+    Object.assign(e, attrs);
+    if (texto !== undefined) e.textContent = texto;
+    return e;
+  }
+
+  async function buscar(caminho, tipo) {
+    try {
+      const resposta = await fetch(caminho, { cache: "no-store" });
+      if (!resposta.ok) return null;
+      return tipo === "json" ? await resposta.json() : await resposta.text();
+    } catch { return null; }
+  }
+
+  async function desenhar() {
+    const lista = document.getElementById("rotinas");
+    lista.replaceChildren();
+    for (const rotina of ROTINAS) {
+      const [status, saida] = await Promise.all([
+        buscar(`status/${rotina.id}.json`, "json"),
+        buscar(`status/${rotina.id}.txt`, "text"),
+      ]);
+      const situacao = status?.situacao ?? "nunca";
+
+      const cartao = el("div", { className: "cartao" });
+      const topo = el("div", { className: "topo-rotina" });
+      const titulo = el("div");
+      titulo.append(el("h3", {}, rotina.nome), el("div", { className: "quando" }, `${rotina.quando} · ${rotina.id}`));
+      topo.append(titulo, el("span", { className: `selo ${situacao}` }, SELOS[situacao] ?? situacao));
+      cartao.append(topo, el("p", {}, rotina.descricao));
+
+      if (status) {
+        const quando = situacao === "rodando"
+          ? `Começou em ${formatarData(status.inicio)}`
+          : `Última execução: ${formatarData(status.fim)}${status.codigo ? ` (código ${status.codigo})` : ""}`;
+        cartao.append(el("p", { className: "quando" }, quando));
+      }
+      if (saida) {
+        const detalhes = el("details");
+        detalhes.append(el("summary", {}, "Saída da última execução"), el("pre", {}, saida));
+        cartao.append(detalhes);
+      }
+      lista.append(cartao);
+    }
+  }
+
+  desenhar();
+</script>
+</body>
+</html>

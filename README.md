@@ -26,3 +26,16 @@ balena fleets
 # para fazer o deploy no balenaOS
 balena push <nome-do-app> -c
 ```
+
+## Container de utilidades
+
+O serviço `utilidades` roda as rotinas de manutenção com `crond` e serve uma
+página que documenta cada uma em `https://pharus.sytes.net/utilidades/`.
+
+- A cada deploy: `preparar-banco-dev` (usuário `moedas_dev`) e `backup-banco`.
+- Todo dia às 3h (Brasília): `backup-banco`, com `pg_dumpall` no volume
+  `utilidades-backups`, guardando as 14 cópias mais recentes.
+
+Os scripts ficam em `utilidades/rotinas/`, os horários em `utilidades/crontab`
+e a página em `utilidades/www/index.html`. Para rodar uma rotina na mão:
+`balena ssh <uuid> utilidades` e depois `rodar <rotina>`.
