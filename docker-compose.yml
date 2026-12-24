@@ -26,8 +26,6 @@ services:
     environment:
       - DB_HOST=db
       - DEBUG=${DEBUG}
-    env_file:
-      - .env
     command: /bin/sh -c "/var/app/run.sh"
 
   # Backend da branch developer do moedas. Usa o mesmo Postgres da main,
