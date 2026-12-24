@@ -30,6 +30,9 @@ jobs:
       - name: Atualizar moedas (main) e moedas-dev (developer) para o último commit
         run: |
           git submodule update --init --remote moedas moedas-dev
+          # O moedas é um monorepo; aqui só interessa a API, sem o front-end.
+          git -C moedas sparse-checkout set api
+          git -C moedas-dev sparse-checkout set api
           echo "moedas (main):          $(git -C moedas log --oneline -1)"
           echo "moedas-dev (developer): $(git -C moedas-dev log --oneline -1)"
 

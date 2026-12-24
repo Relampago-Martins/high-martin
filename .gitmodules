@@ -2,9 +2,6 @@
 	path = moedas
 	url = https://github.com/Relampago-Martins/moedas.git
 	branch = main
-[submodule "projac_backend"]
-	path = projac_backend
-	url = https://github.com/Projetos-Faculdade-UCS/projac_backend.git
 [submodule "moedas-dev"]
 	path = moedas-dev
 	url = https://github.com/Relampago-Martins/moedas.git

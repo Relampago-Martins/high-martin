@@ -27,4 +27,4 @@ db/*
 
 pgadmin/data/
 staticfiles/
-db.sqlite3
+db.sqlite3moedas-dev/frontend/*
