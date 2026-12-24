@@ -63,7 +63,8 @@
 
   <p>Este container junta as rotinas de manutenção que rodam ao lado do Pharus:
   ele prepara o banco de desenvolvimento a cada deploy, faz cópias de
-  segurança do Postgres de produção. Ele roda um <code>crond</code> para as
+  segurança do Postgres de produção e zera o banco de desenvolvimento toda
+  madrugada. Ele roda um <code>crond</code> para as
   rotinas agendadas e serve esta página pelo nginx em
   <code>/utilidades/</code>.</p>
 
@@ -74,7 +75,7 @@
   <table>
     <tr><th>Tarefa</th><th>Onde</th><th>Por quê</th></tr>
     <tr>
-      <td>Apagar e recriar o banco <code>moedas_dev</code> vazio</td>
+      <td>Criar o banco <code>moedas_dev</code> quando ele não existe e carregar os dados de teste</td>
       <td><code>api-dev</code>, a cada início</td>
       <td>Precisa acontecer logo antes das migrações da homolog, no mesmo container.</td>
     </tr>
@@ -107,6 +108,8 @@ ls -lh /backups</code></pre>
     <pre><code>balena ssh &lt;uuid-do-dispositivo&gt; utilidades
 rodar backup-banco
 tail -n 50 /var/log/utilidades/backup-banco.log</code></pre>
+    <p>Para zerar o banco de dev na hora, sem esperar as 3h:
+    <code>rodar zerar-banco-dev</code>.</p>
   </div>
 
   <h2>Adicionar uma rotina</h2>
@@ -130,6 +133,8 @@ tail -n 50 /var/log/utilidades/backup-banco.log</code></pre>
     <tr><td colspan="2">As três acima precisam estar definidas para o serviço <code>utilidades</code>
       (no dashboard elas podem valer só para alguns serviços). O script
       <code>scripts/variaveis-utilidades.sh</code> copia de <code>db</code> e <code>api-dev</code>.</td></tr>
+    <tr><td><code>DEV_TESTE_SENHA</code></td><td>Senha do usuário <code>teste</code> do banco de dev. Fica no
+      dashboard para o serviço <code>api-dev</code>, não no repositório. Sem ela o api-dev sobe, mas sem os dados de teste.</td></tr>
     <tr><td><code>BACKUP_MANTER</code></td><td>Quantas cópias guardar (padrão 14).</td></tr>
     <tr><td><code>UTILIDADES_USUARIO</code>, <code>UTILIDADES_SENHA</code></td><td>Opcional: pede usuário e senha para abrir esta página.</td></tr>
   </table>
@@ -144,6 +149,12 @@ tail -n 50 /var/log/utilidades/backup-banco.log</code></pre>
       nome: "Preparar o banco de dev",
       quando: "A cada deploy",
       descricao: "Garante que o usuário moedas_dev existe no Postgres, sem superusuário. Ele só pode criar o próprio banco e não enxerga as tabelas da produção. Não altera nenhum dado da produção."
+    },
+    {
+      id: "zerar-banco-dev",
+      nome: "Zerar o banco de dev",
+      quando: "Todo dia às 3h, logo depois do backup",
+      descricao: "Apaga o banco moedas_dev e reinicia o api-dev, que cria o banco de novo e carrega os dados de teste (usuário teste, com conta corrente, movimentações e orçamentos). Conecta como o usuário de dev, que não tem permissão para apagar o banco da produção. Reiniciar ou fazer deploy não zera mais o banco."
     },
     {
       id: "backup-banco",
