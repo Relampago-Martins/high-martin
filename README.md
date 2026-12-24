@@ -32,7 +32,7 @@ balena push <nome-do-app> -c
 O serviço `utilidades` roda as rotinas de manutenção com `crond` e serve uma
 página que documenta cada uma em `https://pharus.sytes.net/utilidades/`.
 
-- A cada deploy: `preparar-banco-dev` (usuário `moedas_dev`), `backup-banco` e `renovar-certificado`.
+- A cada deploy: `preparar-banco-dev` (usuário `moedas_dev`) e `renovar-certificado`.
 - Todo dia às 3h (Brasília): `backup-banco`, com `pg_dumpall` no volume
   `utilidades-backups`, guardando as 14 cópias mais recentes.
 - A cada deploy e a cada 12h: `renovar-certificado` (certbot do

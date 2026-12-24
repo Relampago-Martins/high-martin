@@ -35,7 +35,6 @@ httpd -p 8080 -h /www -c /etc/httpd.conf
 # Uma rotina com erro não impede as próximas.
 (
     rodar preparar-banco-dev || true
-    rodar backup-banco || true
     rodar renovar-certificado || true
 ) &
 
