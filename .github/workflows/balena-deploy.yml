@@ -41,12 +41,15 @@ jobs:
           MOEDAS_ENV: ${{ secrets.MOEDAS_ENV }}
           DEV_DB_PASSWORD: ${{ secrets.DEV_DB_PASSWORD }}
         run: |
-          test -n "$MOEDAS_ENV" || { echo "Falta o segredo MOEDAS_ENV"; exit 1; }
           test -n "$DEV_DB_PASSWORD" || { echo "Falta o segredo DEV_DB_PASSWORD"; exit 1; }
           # Esse arquivo não está no git; o api-dev precisa dele (SECRET_KEY,
           # ALLOWED_HOSTS, Google...). O api da main usa as variáveis do dashboard.
-          printf '%s\n' "$MOEDAS_ENV" > moedas/api/app/config/.env
-          cp moedas/api/app/config/.env moedas-dev/api/app/config/.env
+          # Opcional: se as variáveis do Django estiverem todas no dashboard do
+          # Balena (também para o serviço api-dev), esse segredo não é preciso.
+          if [ -n "$MOEDAS_ENV" ]; then
+            printf '%s\n' "$MOEDAS_ENV" > moedas/api/app/config/.env
+            cp moedas/api/app/config/.env moedas-dev/api/app/config/.env
+          fi
           # O balena CLI preenche ${DEV_DB_PASSWORD} do docker-compose.yml com o ambiente.
           echo "DEV_DB_PASSWORD=$DEV_DB_PASSWORD" >> "$GITHUB_ENV"
 
