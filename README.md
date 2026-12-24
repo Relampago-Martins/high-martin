@@ -59,4 +59,4 @@ Cloudflare (sem certbot no Pi).
 - Quem chega pelo túnel conta como "de fora" para a lista de serviços e o
   `/utilidades/`.
 - Na Vercel: `API_URL` = `https://api.pharus.site/api` (Production) e
-  `https://api.pharus.site/api-dev` (developer).
+  `https://api.pharus.site/api-dev` (Preview da branch pre-prod).
