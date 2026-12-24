@@ -62,8 +62,8 @@
   <p class="subtitulo">high-martin · Raspberry Pi 4 · serviço <code>utilidades</code></p>
 
   <p>Este container junta as rotinas de manutenção que rodam ao lado do Pharus:
-  ele prepara o banco de desenvolvimento a cada deploy e faz cópias de
-  segurança do Postgres de produção. Ele roda um <code>crond</code> para as
+  ele prepara o banco de desenvolvimento a cada deploy, faz cópias de
+  segurança do Postgres de produção e renova o certificado HTTPS. Ele roda um <code>crond</code> para as
   rotinas agendadas e serve esta página pelo nginx em
   <code>/utilidades/</code>.</p>
 
@@ -73,11 +73,6 @@
   <h2>O que fica em outros containers</h2>
   <table>
     <tr><th>Tarefa</th><th>Onde</th><th>Por quê</th></tr>
-    <tr>
-      <td>Renovação do certificado HTTPS</td>
-      <td><code>nginx</code>, a cada 12 horas</td>
-      <td>A renovação precisa recarregar o nginx, o que só dá para fazer de dentro dele.</td>
-    </tr>
     <tr>
       <td>Apagar e recriar o banco <code>moedas_dev</code> vazio</td>
       <td><code>api-dev</code>, a cada início</td>
@@ -127,6 +122,9 @@ tail -n 50 /var/log/utilidades/backup-banco.log</code></pre>
     <tr><th>Variável (dashboard do Balena)</th><th>Uso</th></tr>
     <tr><td><code>POSTGRES_USER</code>, <code>POSTGRES_PASSWORD</code></td><td>Acesso ao Postgres para o backup e para criar o usuário de dev.</td></tr>
     <tr><td><code>DEV_DB_PASSWORD</code></td><td>Senha do usuário <code>moedas_dev</code>.</td></tr>
+    <tr><td colspan="2">As três acima precisam estar definidas para o serviço <code>utilidades</code>
+      (no dashboard elas podem valer só para alguns serviços). O script
+      <code>scripts/variaveis-utilidades.sh</code> copia de <code>db</code> e <code>api-dev</code>.</td></tr>
     <tr><td><code>BACKUP_MANTER</code></td><td>Quantas cópias guardar (padrão 14).</td></tr>
     <tr><td><code>UTILIDADES_USUARIO</code>, <code>UTILIDADES_SENHA</code></td><td>Opcional: pede usuário e senha para abrir esta página.</td></tr>
   </table>
@@ -147,6 +145,12 @@ tail -n 50 /var/log/utilidades/backup-banco.log</code></pre>
       nome: "Backup do Postgres",
       quando: "A cada deploy e todo dia às 3h (horário de Brasília)",
       descricao: "Salva uma cópia de todos os bancos e usuários com pg_dumpall, comprimida, no volume utilidades-backups. Só lê o banco. Apaga apenas as cópias mais antigas que passam do limite."
+    },
+    {
+      id: "renovar-certificado",
+      nome: "Renovar o certificado HTTPS",
+      quando: "A cada deploy e a cada 12 horas",
+      descricao: "Roda o certbot para pharus.sytes.net. Ele só renova quando faltam menos de 30 dias para vencer. O desafio do Let's Encrypt fica no volume certbot-www, servido pelo nginx, e o certificado no volume nginx-ssl. Quando renova, reinicia o nginx pela API do supervisor do Balena para ele usar o certificado novo."
     }
   ];
 

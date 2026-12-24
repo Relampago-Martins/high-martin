@@ -1,3 +1,4 @@
 # Horários no fuso de America/Sao_Paulo (variável TZ do docker-compose).
 # min hora dia mês dia-da-semana  comando
 0 3 * * * /usr/local/bin/rodar backup-banco
+0 */12 * * * /usr/local/bin/rodar renovar-certificado

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Renova o certificado Let's Encrypt de pharus.sytes.net. O certbot só renova
+# quando faltam menos de 30 dias para vencer; nos outros dias não faz nada.
+# O desafio HTTP é gravado no volume certbot-www, que o nginx serve em
+# /.well-known/acme-challenge/. Os certificados ficam no volume nginx-ssl.
+# Quando renova, reinicia o nginx para ele carregar o certificado novo.
+set -eu
+
+dominio="${CERT_DOMINIO:-pharus.sytes.net}"
+
+if [ ! -d "/etc/letsencrypt/live/$dominio" ]; then
+    echo "Não há certificado de $dominio no volume nginx-ssl"
+    exit 1
+fi
+
+mkdir -p /var/www/certbot
+certbot renew --cert-name "$dominio" --non-interactive \
+    --webroot -w /var/www/certbot \
+    --deploy-hook /usr/local/bin/reiniciar-nginx
+
+certbot certificates --cert-name "$dominio" 2>/dev/null | grep -E "Certificate Name|Expiry Date" || true

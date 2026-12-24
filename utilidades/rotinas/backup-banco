@@ -9,6 +9,8 @@ set -o pipefail
 umask 077
 
 export PGHOST="${PGHOST:-db}"
+falta="defina-a no dashboard do Balena para o serviço utilidades (scripts/variaveis-utilidades.sh)"
+: "${POSTGRES_USER:?não chegou neste container, $falta}" "${POSTGRES_PASSWORD:?não chegou neste container, $falta}"
 export PGUSER="$POSTGRES_USER" PGPASSWORD="$POSTGRES_PASSWORD"
 manter="${BACKUP_MANTER:-14}"
 destino=/backups
