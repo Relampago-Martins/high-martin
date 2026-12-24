@@ -91,8 +91,8 @@ services:
         exec /var/app/run.sh
 
   # Rotinas de manutenção (cron) e página de documentação em /utilidades/.
-  # A cada deploy: cria/ajusta o usuário moedas_dev, faz backup do Postgres e
-  # tenta renovar o certificado. Todo dia às 3h: backup. A cada 12h: certbot.
+  # A cada deploy: cria/ajusta o usuário moedas_dev e tenta renovar o
+  # certificado. Todo dia às 3h: backup do Postgres. A cada 12h: certbot.
   # Só lê o banco de produção.
   # POSTGRES_USER, POSTGRES_PASSWORD e DEV_DB_PASSWORD precisam estar no
   # dashboard do Balena para o serviço utilidades (scripts/variaveis-utilidades.sh).

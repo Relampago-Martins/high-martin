@@ -143,7 +143,7 @@ tail -n 50 /var/log/utilidades/backup-banco.log</code></pre>
     {
       id: "backup-banco",
       nome: "Backup do Postgres",
-      quando: "A cada deploy e todo dia às 3h (horário de Brasília)",
+      quando: "Todo dia às 3h (horário de Brasília)",
       descricao: "Salva uma cópia de todos os bancos e usuários com pg_dumpall, comprimida, no volume utilidades-backups. Só lê o banco. Apaga apenas as cópias mais antigas que passam do limite."
     },
     {
