@@ -1,0 +1,64 @@
+name: Deploy no Balena
+
+# Dispara em:
+#  - push na main do high-martin
+#  - workflow_dispatch: manual ou chamado pelo repositório moedas quando
+#    há push na main ou na developer de lá
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      motivo:
+        description: "Por que o deploy foi disparado"
+        required: false
+        default: "manual"
+
+# Nunca dois deploys ao mesmo tempo; o próximo espera o anterior terminar.
+concurrency:
+  group: balena-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Atualizar moedas (main) e moedas-dev (developer) para o último commit
+        run: |
+          git submodule update --init --remote moedas moedas-dev
+          echo "moedas (main):          $(git -C moedas log --oneline -1)"
+          echo "moedas-dev (developer): $(git -C moedas-dev log --oneline -1)"
+
+      - name: Criar os arquivos .env a partir dos segredos do GitHub
+        env:
+          HIGH_MARTIN_ENV: ${{ secrets.HIGH_MARTIN_ENV }}
+          MOEDAS_ENV: ${{ secrets.MOEDAS_ENV }}
+        run: |
+          test -n "$HIGH_MARTIN_ENV" || { echo "Falta o segredo HIGH_MARTIN_ENV"; exit 1; }
+          test -n "$MOEDAS_ENV" || { echo "Falta o segredo MOEDAS_ENV"; exit 1; }
+          printf '%s\n' "$HIGH_MARTIN_ENV" > .env
+          printf '%s\n' "$MOEDAS_ENV" > moedas/api/app/config/.env
+          cp moedas/api/app/config/.env moedas-dev/api/app/config/.env
+          grep -q '^DEV_DB_PASSWORD=.' .env || { echo "Falta DEV_DB_PASSWORD no HIGH_MARTIN_ENV"; exit 1; }
+          # O balena CLI preenche os ${VAR} do docker-compose.yml com o ambiente.
+          grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .env | while IFS='=' read -r chave valor; do
+            echo "::add-mask::$valor"
+            echo "$chave=$valor" >> "$GITHUB_ENV"
+          done
+
+      - uses: balena-io/deploy-to-balena-action@v2.3.6
+        id: build
+        with:
+          balena_token: ${{ secrets.BALENA_TOKEN }}
+          fleet: gh_relampago_martins/high-martin
+          default_branch: main
+          # O commit do high-martin pode ser o mesmo e os submódulos não,
+          # então nunca reaproveitar uma release antiga.
+          cache: false
+
+      - name: Release criada
+        run: echo "Release ${{ steps.build.outputs.version }} (id ${{ steps.build.outputs.release_id }})"
