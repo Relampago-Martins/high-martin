@@ -150,7 +150,7 @@ tail -n 50 /var/log/utilidades/backup-banco.log</code></pre>
       id: "renovar-certificado",
       nome: "Renovar o certificado HTTPS",
       quando: "A cada deploy e a cada 12 horas",
-      descricao: "Roda o certbot para pharus.sytes.net. Ele só renova quando faltam menos de 30 dias para vencer. O desafio do Let's Encrypt fica no volume certbot-www, servido pelo nginx, e o certificado no volume nginx-ssl. Quando renova, reinicia o nginx pela API do supervisor do Balena para ele usar o certificado novo."
+      descricao: "Roda o certbot para pharus.sytes.net e api.pharus.site (um certificado só, com o nome pharus.sytes.net). Se faltar um domínio no certificado, pede um novo com todos. Fora isso, só renova quando faltam menos de 30 dias para vencer. O desafio do Let's Encrypt fica no volume certbot-www, servido pelo nginx, e o certificado no volume nginx-ssl. Quando renova, reinicia o nginx pela API do supervisor do Balena para ele usar o certificado novo."
     }
   ];
 
