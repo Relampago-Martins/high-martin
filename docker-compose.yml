@@ -28,7 +28,7 @@ services:
       - DEBUG=${DEBUG}
     command: /bin/sh -c "/var/app/run.sh"
 
-  # Backend da branch pre-prod do moedas (pré-produção). Usa o mesmo Postgres da main,
+  # Backend da branch homolog do moedas (homologação). Usa o mesmo Postgres da main,
   # mas com usuário e banco próprios (moedas_dev), sem acesso ao banco da main.
   # A cada início do container o banco moedas_dev é apagado e recriado vazio.
   api-dev:

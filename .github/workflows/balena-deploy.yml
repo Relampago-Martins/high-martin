@@ -3,7 +3,7 @@ name: Deploy no Balena
 # Dispara em:
 #  - push na main do high-martin
 #  - workflow_dispatch: manual ou chamado pelo repositório moedas quando
-#    há push na main ou na pre-prod de lá (a developer não dispara deploy)
+#    há push na main ou na homolog de lá (a developer não dispara deploy)
 on:
   push:
     branches: [main]
@@ -27,19 +27,19 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Atualizar moedas (main) e moedas-dev (pre-prod) para o último commit
+      - name: Atualizar moedas (main) e moedas-dev (homolog) para o último commit
         run: |
           # O checkout só baixa o commit gravado; busca a ponta de cada branch.
           git submodule update --init moedas moedas-dev
           git -C moedas fetch --depth 1 origin main
           git -C moedas checkout -q FETCH_HEAD
-          git -C moedas-dev fetch --depth 1 origin pre-prod
+          git -C moedas-dev fetch --depth 1 origin homolog
           git -C moedas-dev checkout -q FETCH_HEAD
           # O moedas é um monorepo; aqui só interessa a API, sem o front-end.
           git -C moedas sparse-checkout set api
           git -C moedas-dev sparse-checkout set api
           echo "moedas (main):          $(git -C moedas log --oneline -1)"
-          echo "moedas-dev (pre-prod):  $(git -C moedas-dev log --oneline -1)"
+          echo "moedas-dev (homolog):   $(git -C moedas-dev log --oneline -1)"
 
       # Todas as variáveis (Django, banco, senha do dev) ficam no dashboard do
       # Balena. O GitHub só precisa do BALENA_TOKEN.

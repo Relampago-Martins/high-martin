@@ -5,4 +5,4 @@
 [submodule "moedas-dev"]
 	path = moedas-dev
 	url = https://github.com/Relampago-Martins/moedas.git
-	branch = pre-prod
+	branch = homolog
