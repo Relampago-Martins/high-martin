@@ -134,26 +134,8 @@ services:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=postgres
-    ports:
-      - "5432:5432"
+    # Sem porta exposta: api e api-dev acessam pela rede interna.
 
-  pgadmin:
-    image: dpage/pgadmin4:7.8
-    container_name: container-pgadmin
-    networks: 
-      - default
-    restart: always
-    environment:
-      - PGADMIN_DEFAULT_EMAIL=${PGADMIN_DEFAULT_EMAIL}
-      - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_DEFAULT_PASSWORD}
-      - PGADMIN_LISTEN_PORT=5050
-    ports:
-      - "5050:5050"
-    volumes:
-      - 'high-martin_pgadmin-data:/var/lib/pgadmin'
-    depends_on:
-      - db
-  
   noip:
     image: noipcom/noip-duc:3.2.0
     container_name: container-noip
@@ -177,4 +159,3 @@ volumes:
   nginx-ssl:
   certbot-www:
   resin-data2:
-  high-martin_pgadmin-data:
