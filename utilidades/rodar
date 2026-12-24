@@ -1,0 +1,47 @@
+#!/bin/sh
+# Uso: rodar <rotina>
+# Roda /usr/local/bin/rotinas/<rotina> com as variáveis do container, guarda
+# o log em /var/log/utilidades/<rotina>.log e publica o resultado da última
+# execução em /www/status/ para a página de documentação.
+set -u
+
+nome="${1:?uso: rodar <rotina>}"
+script="/usr/local/bin/rotinas/$nome"
+[ -x "$script" ] || { echo "Rotina desconhecida: $nome" >&2; exit 2; }
+
+[ -f /etc/utilidades.env ] && . /etc/utilidades.env
+
+status=/www/status
+log="/var/log/utilidades/$nome.log"
+saida="/tmp/$nome.saida"
+mkdir -p "$status" /var/log/utilidades
+
+# Nunca duas execuções da mesma rotina ao mesmo tempo.
+exec 9>"/tmp/$nome.lock"
+if ! flock -n 9; then
+    echo "$nome já está rodando, pulando" >&2
+    exit 0
+fi
+
+inicio=$(date -Iseconds)
+printf '{"rotina":"%s","situacao":"rodando","inicio":"%s"}\n' "$nome" "$inicio" > "$status/$nome.json"
+
+"$script" > "$saida" 2>&1
+codigo=$?
+fim=$(date -Iseconds)
+
+if [ "$codigo" -eq 0 ]; then situacao=ok; else situacao=erro; fi
+printf '{"rotina":"%s","situacao":"%s","codigo":%d,"inicio":"%s","fim":"%s"}\n' \
+    "$nome" "$situacao" "$codigo" "$inicio" "$fim" > "$status/$nome.json"
+tail -n 40 "$saida" > "$status/$nome.txt"
+
+{
+    echo "=== $inicio -> $fim ($situacao, código $codigo)"
+    cat "$saida"
+} >> "$log"
+# Mantém só as últimas 2000 linhas de log por rotina.
+tail -n 2000 "$log" > "$log.tmp" && mv "$log.tmp" "$log"
+
+cat "$saida"
+echo "[$nome] $situacao (código $codigo)"
+exit "$codigo"

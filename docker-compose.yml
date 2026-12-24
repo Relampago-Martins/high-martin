@@ -40,7 +40,7 @@ services:
       - 8002:80
     depends_on:
       - db
-      - db-setup
+      - utilidades
     restart: always
     # As variáveis DB_* e DEBUG do dashboard valem para todos os serviços e
     # sobrescrevem o compose, por isso aqui elas usam o prefixo DEV_ e só
@@ -90,34 +90,24 @@ services:
         PY
         exec /var/app/run.sh
 
-  # Roda uma vez a cada deploy: garante que o usuário moedas_dev existe, sem
-  # superusuário. Ele só é dono do banco moedas_dev e não tem permissão nas
-  # tabelas da main. Não mexe em nada do banco de produção nem no volume.
-  db-setup:
-    image: arm64v8/postgres:16.2-alpine3.18
-    container_name: container-db-setup
+  # Rotinas de manutenção (cron) e página de documentação em /utilidades/.
+  # A cada deploy: cria/ajusta o usuário moedas_dev e faz backup do Postgres.
+  # Todo dia às 3h: backup do Postgres. Só lê o banco de produção.
+  # POSTGRES_USER, POSTGRES_PASSWORD e DEV_DB_PASSWORD vêm do dashboard do Balena.
+  utilidades:
+    build: ./utilidades
+    container_name: container-utilidades
     networks:
       - default
     depends_on:
       - db
-    restart: "no"
+    restart: always
     environment:
       - PGHOST=db
-      - PGDATABASE=postgres
       - DEV_DB_USER=moedas_dev
-    # POSTGRES_USER, POSTGRES_PASSWORD e DEV_DB_PASSWORD vêm do dashboard do Balena.
-    command:
-      - /bin/sh
-      - -c
-      - |
-        export PGUSER="$$POSTGRES_USER" PGPASSWORD="$$POSTGRES_PASSWORD"
-        until pg_isready -q; do sleep 2; done
-        psql -v ON_ERROR_STOP=1 -v devuser="$$DEV_DB_USER" -v devpw="$$DEV_DB_PASSWORD" <<'SQL'
-        SELECT format('CREATE ROLE %I LOGIN', :'devuser')
-          WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'devuser') \gexec
-        SELECT format('ALTER ROLE %I LOGIN CREATEDB NOSUPERUSER NOCREATEROLE PASSWORD %L', :'devuser', :'devpw') \gexec
-        SQL
-        echo "Usuário de dev configurado"
+      - TZ=America/Sao_Paulo
+    volumes:
+      - 'utilidades-backups:/backups'
 
   db:
     image: arm64v8/postgres:16.2-alpine3.18
@@ -153,3 +143,4 @@ volumes:
   nginx-ssl:
   certbot-www:
   resin-data2:
+  utilidades-backups:
