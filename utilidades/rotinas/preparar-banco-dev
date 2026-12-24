@@ -2,8 +2,8 @@
 # Garante que o usuário moedas_dev existe no Postgres, sem superusuário. Ele
 # só pode criar o próprio banco (moedas_dev) e não tem permissão nas tabelas
 # da main. Não mexe em nenhum dado do banco de produção.
-# O banco moedas_dev em si é apagado e recriado vazio pelo api-dev, logo antes
-# das migrações, a cada início daquele container.
+# O banco moedas_dev em si é criado pelo api-dev quando não existe, e só é
+# zerado pela rotina zerar-banco-dev, todo dia às 3h.
 set -eu
 
 export PGHOST="${PGHOST:-db}" PGDATABASE=postgres

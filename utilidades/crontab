@@ -1,3 +1,5 @@
 # Horários no fuso de America/Sao_Paulo (variável TZ do docker-compose).
 # min hora dia mês dia-da-semana  comando
-0 3 * * * /usr/local/bin/rodar backup-banco
+# O banco de dev só é zerado depois que o backup termina, na mesma linha,
+# para as duas rotinas nunca rodarem ao mesmo tempo.
+0 3 * * * /usr/local/bin/rodar backup-banco; /usr/local/bin/rodar zerar-banco-dev

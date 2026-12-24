@@ -1,0 +1,45 @@
+#!/bin/sh
+# Zera o banco de desenvolvimento (moedas_dev) e reinicia o api-dev, que na
+# subida cria o banco de novo, roda as migrações e carrega os dados de teste
+# (usuário "teste", comando popular_dev do moedas).
+# Roda todo dia às 3h, logo depois do backup (veja o crontab).
+# Conecta como o usuário de dev, que não é superusuário e só é dono do
+# próprio banco: o Postgres não deixa ele apagar o banco de produção.
+# Precisa da label io.balena.features.supervisor-api no docker-compose.
+set -eu
+
+export PGHOST="${PGHOST:-db}" PGDATABASE=postgres
+falta="defina-a no dashboard do Balena para o serviço utilidades (scripts/variaveis-utilidades.sh)"
+: "${DEV_DB_PASSWORD:?não chegou neste container, $falta}"
+export PGUSER="${DEV_DB_USER:-moedas_dev}" PGPASSWORD="$DEV_DB_PASSWORD"
+banco="${DEV_DB_NAME:-moedas_dev}"
+
+case "$banco" in
+    *_dev) ;;
+    *) echo "Recusando zerar '$banco': o banco de dev precisa terminar em _dev"; exit 1 ;;
+esac
+
+# Confere o acesso ao supervisor antes de apagar, para o api-dev não ficar
+# sem banco até alguém reiniciá-lo na mão.
+if [ -z "${BALENA_SUPERVISOR_ADDRESS:-}" ] || [ -z "${BALENA_SUPERVISOR_API_KEY:-}" ] || [ -z "${BALENA_APP_ID:-}" ]; then
+    echo "Sem acesso à API do supervisor do Balena: nada foi apagado" >&2
+    exit 1
+fi
+
+super=$(psql -XAtq -c "SELECT rolsuper FROM pg_roles WHERE rolname = current_user")
+if [ "$super" != "f" ]; then
+    echo "Recusando: o usuário $PGUSER não pode ser superusuário"
+    exit 1
+fi
+
+psql -X -v ON_ERROR_STOP=1 -v banco="$banco" <<'SQL'
+SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', :'banco') \gexec
+SQL
+echo "Banco $banco apagado"
+
+wget -q -O - \
+    --header "Content-Type: application/json" \
+    --post-data '{"serviceName": "api-dev"}' \
+    "$BALENA_SUPERVISOR_ADDRESS/v2/applications/$BALENA_APP_ID/restart-service?apikey=$BALENA_SUPERVISOR_API_KEY"
+echo
+echo "api-dev reiniciado: ele recria o banco e carrega os dados de teste"

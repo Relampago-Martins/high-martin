@@ -30,7 +30,10 @@ services:
 
   # Backend da branch developer do moedas. Usa o mesmo Postgres da main,
   # mas com usuário e banco próprios (moedas_dev), sem acesso ao banco da main.
-  # A cada início do container o banco moedas_dev é apagado e recriado vazio.
+  # O banco moedas_dev é mantido entre reinícios e deploys. Ele só é zerado
+  # pela rotina zerar-banco-dev do utilidades, todo dia às 3h; na subida
+  # seguinte o api-dev cria o banco de novo e carrega os dados de teste.
+  # DEV_TESTE_SENHA (senha do usuário "teste") fica no dashboard do Balena.
   api-dev:
     build: ./moedas-dev/api
     container_name: container-api-dev
@@ -65,7 +68,7 @@ services:
 
         name = os.environ["DB_NAME"]
         if not name.endswith("_dev"):
-            sys.exit(f"Recusando resetar '{name}': o banco de dev precisa terminar em _dev")
+            sys.exit(f"Recusando usar '{name}': o banco de dev precisa terminar em _dev")
 
         for tentativa in range(60):
             try:
@@ -82,17 +85,27 @@ services:
             sys.exit("Postgres de dev indisponível")
 
         if conn.execute("SELECT rolsuper FROM pg_roles WHERE rolname = current_user").fetchone()[0]:
-            sys.exit("Recusando resetar: o usuário de dev não pode ser superusuário")
+            sys.exit("Recusando: o usuário de dev não pode ser superusuário")
 
-        conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
-        conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-        print(f"Banco {name} recriado vazio", flush=True)
+        if conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone():
+            print(f"Banco {name} já existe, dados mantidos", flush=True)
+        else:
+            conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+            print(f"Banco {name} criado vazio", flush=True)
         PY
+        # Dados de teste (usuário "teste"). O comando só existe no moedas a
+        # partir do PR do popular_dev e não faz nada se o usuário já existe.
+        # Uma falha aqui não impede a API de subir.
+        if python3 manage.py help popular_dev >/dev/null 2>&1; then
+            python3 manage.py migrate --noinput && python3 manage.py popular_dev \
+                || echo "AVISO: dados de teste não carregados (veja a mensagem acima)"
+        fi
         exec /var/app/run.sh
 
   # Rotinas de manutenção (cron) e página de documentação em /utilidades/.
   # A cada deploy: cria/ajusta o usuário moedas_dev. Todo dia às 3h: backup
-  # do Postgres. O HTTPS público fica com a Cloudflare (serviço cloudflared).
+  # do Postgres e, logo depois, zera o banco moedas_dev e reinicia o api-dev.
+  # O HTTPS público fica com a Cloudflare (serviço cloudflared).
   # Só lê o banco de produção.
   # POSTGRES_USER, POSTGRES_PASSWORD e DEV_DB_PASSWORD precisam estar no
   # dashboard do Balena para o serviço utilidades (scripts/variaveis-utilidades.sh).
@@ -104,6 +117,10 @@ services:
     depends_on:
       - db
     restart: always
+    labels:
+      # Dá acesso à API do supervisor do Balena, usada para reiniciar o
+      # api-dev depois de zerar o banco de dev.
+      io.balena.features.supervisor-api: '1'
     environment:
       - PGHOST=db
       - DEV_DB_USER=moedas_dev
