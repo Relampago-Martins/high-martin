@@ -33,22 +33,19 @@ jobs:
           echo "moedas (main):          $(git -C moedas log --oneline -1)"
           echo "moedas-dev (developer): $(git -C moedas-dev log --oneline -1)"
 
-      - name: Criar os arquivos .env a partir dos segredos do GitHub
+      - name: Criar o .env do moedas a partir dos segredos do GitHub
         env:
-          HIGH_MARTIN_ENV: ${{ secrets.HIGH_MARTIN_ENV }}
           MOEDAS_ENV: ${{ secrets.MOEDAS_ENV }}
+          DEV_DB_PASSWORD: ${{ secrets.DEV_DB_PASSWORD }}
         run: |
-          test -n "$HIGH_MARTIN_ENV" || { echo "Falta o segredo HIGH_MARTIN_ENV"; exit 1; }
           test -n "$MOEDAS_ENV" || { echo "Falta o segredo MOEDAS_ENV"; exit 1; }
-          printf '%s\n' "$HIGH_MARTIN_ENV" > .env
+          test -n "$DEV_DB_PASSWORD" || { echo "Falta o segredo DEV_DB_PASSWORD"; exit 1; }
+          # Esse arquivo não está no git; o api-dev precisa dele (SECRET_KEY,
+          # ALLOWED_HOSTS, Google...). O api da main usa as variáveis do dashboard.
           printf '%s\n' "$MOEDAS_ENV" > moedas/api/app/config/.env
           cp moedas/api/app/config/.env moedas-dev/api/app/config/.env
-          grep -q '^DEV_DB_PASSWORD=.' .env || { echo "Falta DEV_DB_PASSWORD no HIGH_MARTIN_ENV"; exit 1; }
-          # O balena CLI preenche os ${VAR} do docker-compose.yml com o ambiente.
-          grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .env | while IFS='=' read -r chave valor; do
-            echo "::add-mask::$valor"
-            echo "$chave=$valor" >> "$GITHUB_ENV"
-          done
+          # O balena CLI preenche ${DEV_DB_PASSWORD} do docker-compose.yml com o ambiente.
+          echo "DEV_DB_PASSWORD=$DEV_DB_PASSWORD" >> "$GITHUB_ENV"
 
       - uses: balena-io/deploy-to-balena-action@v2.3.6
         id: build
