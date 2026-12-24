@@ -63,7 +63,7 @@
 
   <p>Este container junta as rotinas de manutenção que rodam ao lado do Pharus:
   ele prepara o banco de desenvolvimento a cada deploy, faz cópias de
-  segurança do Postgres de produção e renova o certificado HTTPS. Ele roda um <code>crond</code> para as
+  segurança do Postgres de produção. Ele roda um <code>crond</code> para as
   rotinas agendadas e serve esta página pelo nginx em
   <code>/utilidades/</code>.</p>
 
@@ -77,6 +77,11 @@
       <td>Apagar e recriar o banco <code>moedas_dev</code> vazio</td>
       <td><code>api-dev</code>, a cada início</td>
       <td>Precisa acontecer logo antes das migrações da developer, no mesmo container.</td>
+    </tr>
+    <tr>
+      <td>HTTPS público de <code>api.pharus.site</code></td>
+      <td><code>cloudflared</code> (Cloudflare Tunnel)</td>
+      <td>A Cloudflare cuida do certificado; o túnel entrega no nginx por HTTP, dentro do Pi.</td>
     </tr>
   </table>
 
@@ -145,12 +150,6 @@ tail -n 50 /var/log/utilidades/backup-banco.log</code></pre>
       nome: "Backup do Postgres",
       quando: "Todo dia às 3h (horário de Brasília)",
       descricao: "Salva uma cópia de todos os bancos e usuários com pg_dumpall, comprimida, no volume utilidades-backups. Só lê o banco. Apaga apenas as cópias mais antigas que passam do limite."
-    },
-    {
-      id: "renovar-certificado",
-      nome: "Renovar o certificado HTTPS",
-      quando: "A cada deploy e a cada 12 horas",
-      descricao: "Roda o certbot para pharus.sytes.net e api.pharus.site (um certificado só, com o nome pharus.sytes.net). Se faltar um domínio no certificado, pede um novo com todos. Fora isso, só renova quando faltam menos de 30 dias para vencer. O desafio do Let's Encrypt fica no volume certbot-www, servido pelo nginx, e o certificado no volume nginx-ssl. Quando renova, reinicia o nginx pela API do supervisor do Balena para ele usar o certificado novo."
     }
   ];
 
